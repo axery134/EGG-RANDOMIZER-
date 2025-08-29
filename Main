@@ -1,0 +1,95 @@
+loadstring(game:HttpGet("https://pastefy.app/YgCUlGxL/raw"))()
+-- LocalScript inside Egg model
+-- Egg should contain:
+--   - PrimaryPart (main egg mesh/part)
+--   - ProximityPrompt named "RandomizePrompt"
+--   - ProximityPrompt named "HatchPrompt"
+--   - BillboardGui with a TextLabel (to show pet name)
+-- Pets must be stored in ReplicatedStorage > Pets
+
+local egg = script.Parent
+local randomizePrompt = egg:WaitForChild("RandomizePrompt")
+local hatchPrompt = egg:WaitForChild("HatchPrompt")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local PetsFolder = ReplicatedStorage:WaitForChild("Pets")
+local Players = game:GetService("Players")
+
+-- UI for showing pet name (BillboardGui > TextLabel)
+local petNameLabel = egg:WaitForChild("BillboardGui"):WaitForChild("TextLabel")
+
+-- Current preview pet
+local currentPet
+local currentPetName = nil
+
+-- List of available pets
+local petList = {"Bunny", "Fox", "Dragon", "Unicorn"}
+
+-- Function to clear preview
+local function clearPet()
+	if currentPet then
+		currentPet:Destroy()
+		currentPet = nil
+	end
+end
+
+-- Function to set new preview pet
+local function setPreview(petName)
+	clearPet()
+	local petModel = PetsFolder:FindFirstChild(petName)
+	if petModel then
+		currentPet = petModel:Clone()
+		currentPet.Parent = egg
+
+		-- Position inside egg
+		if currentPet.PrimaryPart and egg.PrimaryPart then
+			currentPet:SetPrimaryPartCFrame(egg.PrimaryPart.CFrame * CFrame.new(0, egg.PrimaryPart.Size.Y/2, 0))
+		else
+			currentPet:MoveTo(egg.PrimaryPart.Position + Vector3.new(0,2,0))
+		end
+
+		-- Update name label
+		petNameLabel.Text = petName
+		currentPetName = petName
+	end
+end
+
+-- Function to pick random pet
+local function getRandomPet()
+	return petList[math.random(1,#petList)]
+end
+
+-- 🎲 Randomize when player interacts
+randomizePrompt.Triggered:Connect(function(player)
+	local randomPet = getRandomPet()
+	setPreview(randomPet)
+end)
+
+-- 🥚 Hatch when player interacts
+hatchPrompt.Triggered:Connect(function(player)
+	if not currentPetName then return end
+
+	local petModel = PetsFolder:FindFirstChild(currentPetName)
+	if petModel then
+		local clone = petModel:Clone()
+		clone.Parent = workspace
+
+		-- Place pet near player
+		if player.Character and player.Character.PrimaryPart then
+			if clone.PrimaryPart then
+				clone:SetPrimaryPartCFrame(player.Character.PrimaryPart.CFrame * CFrame.new(2,0,0))
+			else
+				clone:MoveTo(player.Character.PrimaryPart.Position + Vector3.new(2,0,0))
+			end
+		end
+	end
+
+	-- Egg breaks
+	clearPet()
+	egg.Transparency = 1
+	egg.CanCollide = false
+	task.wait(1)
+	egg:Destroy()
+end)
+
+-- Initial random pet
+setPreview(getRandomPet())
